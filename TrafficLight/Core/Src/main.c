@@ -108,8 +108,22 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);   // LED PA5
-	HAL_Delay(100);
+	  for (int i = 0; i < 4; i++) {
+	          GPIO_PinState a = (i >> 1) & 1;   // bit cao
+	          GPIO_PinState b = i & 1;          // bit thấp
+
+	          // Module 1
+	          HAL_GPIO_WritePin(TL1_A_GPIO_Port, TL1_A_Pin, a);
+	          HAL_GPIO_WritePin(TL1_B_GPIO_Port, TL1_B_Pin, b);
+	          // Module 2 (xuất cùng tổ hợp)
+	          HAL_GPIO_WritePin(TL2_A_GPIO_Port, TL2_A_Pin, a);
+	          HAL_GPIO_WritePin(TL2_B_GPIO_Port, TL2_B_Pin, b);
+
+	          HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);   // LED PA5 chớp báo hiệu
+	          HAL_Delay(200);                                            // mỗi khi đổi tổ hợp
+	          HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
+	          HAL_Delay(2800);
+	      }
   }
   /* USER CODE END 3 */
 }
