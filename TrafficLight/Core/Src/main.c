@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
 #include "traffic_light.h"
+#include "software_timer.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -64,28 +65,20 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-uint32_t id_cycle = 0;
-
-// Chu trình mẫu, mỗi bước 1 giây
-void task_tl_cycle(void) {
-    static uint8_t step = 0;
-    switch (step) {
-    case 0: traffic_set(1, RED);   traffic_set(2, GREEN); break;
-    case 1:                        traffic_set(2, AMBER); break;
-    case 2: traffic_set(2, RED);   traffic_set(1, GREEN); break;  // tắt Xanh tuyến kia TRƯỚC
-    case 3: traffic_set(1, AMBER);                        break;
+void task_timer_test(void) {
+    // Timer 0: đèn 1 nháy Đỏ/Tắt mỗi 500 ms
+    if (isTimerExpired(0)) {
+        traffic_set(1, traffic_get(1) == RED ? OFF : RED);
+        setTimer(0, 500);
     }
-    step = (step + 1) % 4;
-}
-
-// Sau 10 s: dừng chu trình và thử ép cả 2 tuyến cùng Xanh
-void task_safety_test(void) {
-    SCH_Delete_Task(id_cycle);
-    traffic_set(1, GREEN);
-    traffic_set(2, OFF);
-    uint8_t ok = traffic_set(2, GREEN);   // phải bị từ chối -> ok = 0
-    if (ok == 0)
-        HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);  // LED PA5 sáng = bảo vệ hoạt động
+    // Timer 1: đèn 2 xoay vòng màu mỗi 2 s
+    if (isTimerExpired(1)) {
+        static const TL_Color seq[3] = { RED, GREEN, AMBER };
+        static uint8_t k = 0;
+        traffic_set(2, seq[k]);
+        k = (k + 1) % 3;
+        setTimer(1, 2000);
+    }
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
@@ -128,8 +121,10 @@ int main(void)
   /* USER CODE BEGIN 2 */
   traffic_init();
     SCH_Init();
-    id_cycle = SCH_Add_Task(task_tl_cycle, 0, 100);    // mỗi 1 s
-    SCH_Add_Task(task_safety_test, 1000, 0);           // one-shot sau 10 s
+    SCH_Add_Task(timerRun,        0, 1);   // mỗi 10 ms
+    SCH_Add_Task(task_timer_test, 0, 1);   // mỗi 10 ms
+    setTimer(0, 10);                       // cho cả 2 bắt đầu gần như ngay lập tức
+    setTimer(1, 10);
     HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
