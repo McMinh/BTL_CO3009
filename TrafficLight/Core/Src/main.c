@@ -26,6 +26,7 @@
 #include "software_timer.h"
 #include "button.h"
 #include "lcd.h"
+#include "dht20.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -67,12 +68,26 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void task_lcd_time(void) {                // mỗi 1 s
-    static int sec = 0;
+// In số x10 dạng "25.3"
+static void lcd_print_x10(int v) {
+    if (v < 0) { lcd_print("-"); v = -v; }
+    lcd_print_int(v / 10);
+    lcd_print(".");
+    lcd_print_int(v % 10);
+}
+
+void task_env(void) {                 // mỗi 1 s
+    dht20_update();
     lcd_goto(1, 0);
-    lcd_print("Time: ");
-    lcd_print_int(sec++);
-    lcd_print("s   ");                    // khoảng trắng xóa ký tự thừa
+    if (!dht20_is_valid()) {
+        lcd_print("DHT20: waiting  ");
+        return;
+    }
+    lcd_print("T:");
+    lcd_print_x10(dht20_get_temp_x10());
+    lcd_print("C H:");
+    lcd_print_x10(dht20_get_humi_x10());
+    lcd_print("%  ");
 }
 
 void task_lcd_button(void) {              // mỗi 10 ms
@@ -125,7 +140,8 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   traffic_init();
-    lcd_init();                       // TRƯỚC scheduler (có HAL_Delay bên trong)
+    lcd_init();
+    dht20_init();                     // TRƯỚC scheduler
     lcd_goto(0, 0);
     lcd_print("BTL CO3009");
 
@@ -133,7 +149,7 @@ int main(void)
     SCH_Add_Task(timerRun,        0, 1);
     SCH_Add_Task(button_read,     0, 1);
     SCH_Add_Task(task_lcd_button, 0, 1);
-    SCH_Add_Task(task_lcd_time,   0, 100);   // mỗi 1 s
+    SCH_Add_Task(task_env,        0, 100);   // mỗi 1 s
     HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
