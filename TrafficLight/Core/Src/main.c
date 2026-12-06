@@ -24,6 +24,7 @@
 #include "scheduler.h"
 #include "traffic_light.h"
 #include "software_timer.h"
+#include "button.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -65,19 +66,21 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void task_timer_test(void) {
-    // Timer 0: đèn 1 nháy Đỏ/Tắt mỗi 500 ms
-    if (isTimerExpired(0)) {
+void task_button_test(void) {
+    if (isButtonPressed(0)) {
         traffic_set(1, traffic_get(1) == RED ? OFF : RED);
-        setTimer(0, 500);
     }
-    // Timer 1: đèn 2 xoay vòng màu mỗi 2 s
-    if (isTimerExpired(1)) {
+    if (isButtonPressed(1)) {
         static const TL_Color seq[3] = { RED, GREEN, AMBER };
         static uint8_t k = 0;
         traffic_set(2, seq[k]);
         k = (k + 1) % 3;
-        setTimer(1, 2000);
+    }
+    if (isButtonLongPressed(2)) {
+        traffic_set(1, AMBER);
+    }
+    if (isButtonPressed(BTN_USER)) {
+        traffic_init();
     }
 }
 
@@ -121,10 +124,9 @@ int main(void)
   /* USER CODE BEGIN 2 */
   traffic_init();
     SCH_Init();
-    SCH_Add_Task(timerRun,        0, 1);   // mỗi 10 ms
-    SCH_Add_Task(task_timer_test, 0, 1);   // mỗi 10 ms
-    setTimer(0, 10);                       // cho cả 2 bắt đầu gần như ngay lập tức
-    setTimer(1, 10);
+    SCH_Add_Task(timerRun,         0, 1);   // mỗi 10 ms
+    SCH_Add_Task(button_read,      0, 1);   // mỗi 10 ms
+    SCH_Add_Task(task_button_test, 0, 1);   // mỗi 10 ms
     HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
