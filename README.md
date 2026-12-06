@@ -4,9 +4,8 @@ Bài tập lớn môn **Vi xử lý – Vi điều khiển (CO3009)**, Trường
  
 | | |
 |---|---|
-| Sinh viên | [Họ tên] – [MSSV] |
-| Nhóm | [Số nhóm] (1 thành viên) |
-| Học kỳ | [HK…, năm học …] |
+| Sinh viên | [Lương Vĩnh Minh] – [2212050] |
+| Học kỳ | [HK261] |
  
 ## 1. Giới thiệu
  
