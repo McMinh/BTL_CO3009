@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
+#include "traffic_light.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -63,27 +64,28 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-uint32_t id_led = 0;
+uint32_t id_cycle = 0;
 
-void task_led(void) {
-    HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+// Chu trình mẫu, mỗi bước 1 giây
+void task_tl_cycle(void) {
+    static uint8_t step = 0;
+    switch (step) {
+    case 0: traffic_set(1, RED);   traffic_set(2, GREEN); break;
+    case 1:                        traffic_set(2, AMBER); break;
+    case 2: traffic_set(2, RED);   traffic_set(1, GREEN); break;  // tắt Xanh tuyến kia TRƯỚC
+    case 3: traffic_set(1, AMBER);                        break;
+    }
+    step = (step + 1) % 4;
 }
 
-void task_tl1(void) {                 // Đỏ (1,1) <-> Tắt (0,0)
-    static uint8_t on = 0;
-    on = !on;
-    HAL_GPIO_WritePin(TL1_A_GPIO_Port, TL1_A_Pin, on);
-    HAL_GPIO_WritePin(TL1_B_GPIO_Port, TL1_B_Pin, on);
-}
-
-void task_oneshot(void) {             // Đèn 2 Xanh (1,0)
-    HAL_GPIO_WritePin(TL2_A_GPIO_Port, TL2_A_Pin, 1);
-    HAL_GPIO_WritePin(TL2_B_GPIO_Port, TL2_B_Pin, 0);
-}
-
-void task_delete(void) {
-    SCH_Delete_Task(id_led);
-    HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);   // tắt hẳn LED
+// Sau 10 s: dừng chu trình và thử ép cả 2 tuyến cùng Xanh
+void task_safety_test(void) {
+    SCH_Delete_Task(id_cycle);
+    traffic_set(1, GREEN);
+    traffic_set(2, OFF);
+    uint8_t ok = traffic_set(2, GREEN);   // phải bị từ chối -> ok = 0
+    if (ok == 0)
+        HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);  // LED PA5 sáng = bảo vệ hoạt động
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
@@ -124,12 +126,11 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  SCH_Init();
-   SCH_Add_Task(task_delete,  1000, 0);     // 10 s, one-shot
-   SCH_Add_Task(task_oneshot,  300, 0);     // 3 s, one-shot
-   SCH_Add_Task(task_tl1,        0, 100);   // mỗi 1 s
-   id_led = SCH_Add_Task(task_led, 0, 50);  // mỗi 500 ms
-   HAL_TIM_Base_Start_IT(&htim2);           // bật ngắt TIM2 SAU khi thêm task
+  traffic_init();
+    SCH_Init();
+    id_cycle = SCH_Add_Task(task_tl_cycle, 0, 100);    // mỗi 1 s
+    SCH_Add_Task(task_safety_test, 1000, 0);           // one-shot sau 10 s
+    HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
   /* Infinite loop */
