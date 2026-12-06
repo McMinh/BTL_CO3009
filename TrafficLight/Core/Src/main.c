@@ -31,7 +31,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define TEST_PORT  BTN_1_GPIO_Port
+#define TEST_PIN   BTN_1_Pin
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -47,7 +48,7 @@ TIM_HandleTypeDef htim2;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-
+volatile uint8_t b1, b2, b3, b4, bu;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -108,22 +109,11 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  for (int i = 0; i < 4; i++) {
-	          GPIO_PinState a = (i >> 1) & 1;   // bit cao
-	          GPIO_PinState b = i & 1;          // bit thấp
-
-	          // Module 1
-	          HAL_GPIO_WritePin(TL1_A_GPIO_Port, TL1_A_Pin, a);
-	          HAL_GPIO_WritePin(TL1_B_GPIO_Port, TL1_B_Pin, b);
-	          // Module 2 (xuất cùng tổ hợp)
-	          HAL_GPIO_WritePin(TL2_A_GPIO_Port, TL2_A_Pin, a);
-	          HAL_GPIO_WritePin(TL2_B_GPIO_Port, TL2_B_Pin, b);
-
-	          HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);   // LED PA5 chớp báo hiệu
-	          HAL_Delay(200);                                            // mỗi khi đổi tổ hợp
-	          HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
-	          HAL_Delay(2800);
-	      }
+	  b1 = HAL_GPIO_ReadPin(BTN_1_GPIO_Port, BTN_1_Pin);
+	      b2 = HAL_GPIO_ReadPin(BTN_2_GPIO_Port, BTN_2_Pin);
+	      b3 = HAL_GPIO_ReadPin(BTN_3_GPIO_Port, BTN_3_Pin);
+	      b4 = HAL_GPIO_ReadPin(BTN_4_GPIO_Port, BTN_4_Pin);
+	      bu = HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin);
   }
   /* USER CODE END 3 */
 }
