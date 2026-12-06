@@ -21,7 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "scheduler.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -48,9 +48,7 @@ TIM_HandleTypeDef htim2;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-volatile uint8_t b1, b2, b3, b4, bu;
-volatile uint8_t found[8];
-volatile int n = 0;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -65,7 +63,32 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+uint32_t id_led = 0;
 
+void task_led(void) {
+    HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+}
+
+void task_tl1(void) {                 // Đỏ (1,1) <-> Tắt (0,0)
+    static uint8_t on = 0;
+    on = !on;
+    HAL_GPIO_WritePin(TL1_A_GPIO_Port, TL1_A_Pin, on);
+    HAL_GPIO_WritePin(TL1_B_GPIO_Port, TL1_B_Pin, on);
+}
+
+void task_oneshot(void) {             // Đèn 2 Xanh (1,0)
+    HAL_GPIO_WritePin(TL2_A_GPIO_Port, TL2_A_Pin, 1);
+    HAL_GPIO_WritePin(TL2_B_GPIO_Port, TL2_B_Pin, 0);
+}
+
+void task_delete(void) {
+    SCH_Delete_Task(id_led);
+    HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);   // tắt hẳn LED
+}
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) SCH_Update();
+}
 /* USER CODE END 0 */
 
 /**
@@ -101,11 +124,12 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  for (uint8_t addr = 1; addr < 128; addr++) {
-        if (HAL_I2C_IsDeviceReady(&hi2c1, addr << 1, 1, 10) == HAL_OK) {
-            if (n < 8) found[n++] = addr;
-        }
-    }
+  SCH_Init();
+   SCH_Add_Task(task_delete,  1000, 0);     // 10 s, one-shot
+   SCH_Add_Task(task_oneshot,  300, 0);     // 3 s, one-shot
+   SCH_Add_Task(task_tl1,        0, 100);   // mỗi 1 s
+   id_led = SCH_Add_Task(task_led, 0, 50);  // mỗi 500 ms
+   HAL_TIM_Base_Start_IT(&htim2);           // bật ngắt TIM2 SAU khi thêm task
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -115,11 +139,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  b1 = HAL_GPIO_ReadPin(BTN_1_GPIO_Port, BTN_1_Pin);
-	      b2 = HAL_GPIO_ReadPin(BTN_2_GPIO_Port, BTN_2_Pin);
-	      b3 = HAL_GPIO_ReadPin(BTN_3_GPIO_Port, BTN_3_Pin);
-	      b4 = HAL_GPIO_ReadPin(BTN_4_GPIO_Port, BTN_4_Pin);
-	      bu = HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin);
+	  SCH_Dispatch_Tasks();
   }
   /* USER CODE END 3 */
 }
