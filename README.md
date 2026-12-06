@@ -210,7 +210,7 @@ BTL_CO3009/
  
 1. Clone repository:
 ```bash
-git clone https://github.com/<tai-khoan>/BTL_CO3009.git
+git clone https://github.com/McMinh/BTL_CO3009.git
 ```
 2. Mở STM32CubeIDE → **File → Import → General → Existing Projects into Workspace**, chọn thư mục `TrafficLight`.
 3. Build: **Project → Build Project** (biểu tượng búa).
