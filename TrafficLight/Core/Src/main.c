@@ -22,11 +22,11 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
-#include "traffic_light.h"
-#include "software_timer.h"
-#include "button.h"
+#include "global.h"
 #include "lcd.h"
 #include "dht20.h"
+#include "fsm_mode.h"
+#include "display.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -68,37 +68,8 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-// In số x10 dạng "25.3"
-static void lcd_print_x10(int v) {
-    if (v < 0) { lcd_print("-"); v = -v; }
-    lcd_print_int(v / 10);
-    lcd_print(".");
-    lcd_print_int(v % 10);
-}
-
-void task_env(void) {                 // mỗi 1 s
+void task_env(void) {
     dht20_update();
-    lcd_goto(1, 0);
-    if (!dht20_is_valid()) {
-        lcd_print("DHT20: waiting  ");
-        return;
-    }
-    lcd_print("T:");
-    lcd_print_x10(dht20_get_temp_x10());
-    lcd_print("C H:");
-    lcd_print_x10(dht20_get_humi_x10());
-    lcd_print("%  ");
-}
-
-void task_lcd_button(void) {              // mỗi 10 ms
-    static int count = 0;
-    if (isButtonPressed(0)) {
-        count++;
-        lcd_goto(0, 0);
-        lcd_print("Pressed: ");
-        lcd_print_int(count);
-        lcd_print("    ");
-    }
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
@@ -141,15 +112,15 @@ int main(void)
   /* USER CODE BEGIN 2 */
   traffic_init();
     lcd_init();
-    dht20_init();                     // TRƯỚC scheduler
-    lcd_goto(0, 0);
-    lcd_print("BTL CO3009");
+    dht20_init();
 
     SCH_Init();
-    SCH_Add_Task(timerRun,        0, 1);
-    SCH_Add_Task(button_read,     0, 1);
-    SCH_Add_Task(task_lcd_button, 0, 1);
-    SCH_Add_Task(task_env,        0, 100);   // mỗi 1 s
+    fsm_init();
+    SCH_Add_Task(timerRun,       0, 1);     // 10 ms
+    SCH_Add_Task(button_read,    0, 1);     // 10 ms
+    SCH_Add_Task(fsm_run,        0, 1);     // 10 ms
+    SCH_Add_Task(display_update, 0, 25);    // 250 ms
+    SCH_Add_Task(task_env,       0, 100);   // 1 s
     HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 

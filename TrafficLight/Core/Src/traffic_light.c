@@ -32,3 +32,15 @@ TL_Color traffic_get(uint8_t way) {
     if (way < 1 || way > 2) return OFF;
     return current[way - 1];
 }
+
+// Luôn đặt tuyến KHÔNG xanh trước, tuyến xanh sau,
+// để không bị lớp bảo vệ chặn khi đổi pha (ví dụ R1-Y2 -> G1-R2)
+void traffic_set_both(TL_Color c1, TL_Color c2) {
+    if (c1 == GREEN) {
+        traffic_set(2, c2);
+        traffic_set(1, c1);
+    } else {
+        traffic_set(1, c1);
+        traffic_set(2, c2);
+    }
+}

@@ -60,3 +60,10 @@ int isButtonHeld(int i) {
     if (i < 0 || i >= NUM_BUTTONS) return 0;
     return stable[i] == PRESSED_STATE;
 }
+
+void button_clear_flags(void) {
+    for (int i = 0; i < NUM_BUTTONS; i++) {
+        flag_pressed[i] = 0;
+        flag_long[i] = 0;
+    }
+}
