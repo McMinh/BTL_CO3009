@@ -25,6 +25,7 @@
 #include "traffic_light.h"
 #include "software_timer.h"
 #include "button.h"
+#include "lcd.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -66,21 +67,22 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void task_button_test(void) {
+void task_lcd_time(void) {                // mỗi 1 s
+    static int sec = 0;
+    lcd_goto(1, 0);
+    lcd_print("Time: ");
+    lcd_print_int(sec++);
+    lcd_print("s   ");                    // khoảng trắng xóa ký tự thừa
+}
+
+void task_lcd_button(void) {              // mỗi 10 ms
+    static int count = 0;
     if (isButtonPressed(0)) {
-        traffic_set(1, traffic_get(1) == RED ? OFF : RED);
-    }
-    if (isButtonPressed(1)) {
-        static const TL_Color seq[3] = { RED, GREEN, AMBER };
-        static uint8_t k = 0;
-        traffic_set(2, seq[k]);
-        k = (k + 1) % 3;
-    }
-    if (isButtonLongPressed(2)) {
-        traffic_set(1, AMBER);
-    }
-    if (isButtonPressed(BTN_USER)) {
-        traffic_init();
+        count++;
+        lcd_goto(0, 0);
+        lcd_print("Pressed: ");
+        lcd_print_int(count);
+        lcd_print("    ");
     }
 }
 
@@ -123,10 +125,15 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   traffic_init();
+    lcd_init();                       // TRƯỚC scheduler (có HAL_Delay bên trong)
+    lcd_goto(0, 0);
+    lcd_print("BTL CO3009");
+
     SCH_Init();
-    SCH_Add_Task(timerRun,         0, 1);   // mỗi 10 ms
-    SCH_Add_Task(button_read,      0, 1);   // mỗi 10 ms
-    SCH_Add_Task(task_button_test, 0, 1);   // mỗi 10 ms
+    SCH_Add_Task(timerRun,        0, 1);
+    SCH_Add_Task(button_read,     0, 1);
+    SCH_Add_Task(task_lcd_button, 0, 1);
+    SCH_Add_Task(task_lcd_time,   0, 100);   // mỗi 1 s
     HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
